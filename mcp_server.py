@@ -2,50 +2,55 @@
 MCP Server for AI Documentation Assistant
 Allows external clients (Claude Desktop, Cursor, Antigravity, MCP Inspector)
 to search indexed documentation, fetch live web docs, and query the RAG agent over Model Context Protocol (MCP).
+
+The index location comes from CHROMA_DB_PATH (default ./chroma_db) and the
+collection name from PINECONE_INDEX_NAME (default langchain-docs-index).
+The docs://indexed resources and list_indexed_documents read Chroma directly
+and have no side effects (they never create a missing index); they need no
+Ollama or network. search_langchain_docs, fetch_up_to_date_documentation and
+ask_documentation_assistant still need embeddings/Ollama/Tavily at call time.
+Document ids are single URI path segments (Chroma UUIDs), so ids containing "/"
+cannot be read through docs://indexed/{document_id}.
 """
 
 import json
-import os
 
 from mcp.server.fastmcp import FastMCP
+
+from chroma_config import missing_index_message, open_existing_collection
 
 # Initialize FastMCP Server
 mcp = FastMCP("langchain-doc-assistant")
 
 
-def _indexed_collection():
-    """Open the persisted Chroma collection without initializing embeddings."""
-    import chromadb
-
-    client = chromadb.PersistentClient(path="./chroma_db")
-    return client.get_or_create_collection(
-        os.getenv("PINECONE_INDEX_NAME", "langchain-docs-index")
-    )
-
-
 def _indexed_documents() -> list[dict]:
-    if not os.path.isdir("./chroma_db"):
+    collection = open_existing_collection()
+    if collection is None:
         return []
-    collection = _indexed_collection()
     result = collection.get(include=["metadatas"])
-    documents = []
-    for document_id, metadata in zip(result["ids"], result["metadatas"]):
-        documents.append({"id": document_id, "metadata": metadata or {}})
-    return documents
+    return [
+        {"id": document_id, "metadata": metadata or {}}
+        for document_id, metadata in zip(result["ids"], result["metadatas"])
+    ]
+
+
+def _list_json() -> str:
+    return json.dumps(_indexed_documents(), ensure_ascii=False)
 
 
 @mcp.resource("docs://indexed")
 def indexed_documents() -> str:
     """List IDs and metadata for documents in the local indexed collection."""
-    return json.dumps(_indexed_documents(), ensure_ascii=False)
+    return _list_json()
 
 
 @mcp.resource("docs://indexed/{document_id}")
 def indexed_document(document_id: str) -> str:
     """Read the text and metadata for one indexed chunk by its Chroma ID."""
-    result = _indexed_collection().get(
-        ids=[document_id], include=["documents", "metadatas"]
-    )
+    collection = open_existing_collection()
+    if collection is None:
+        raise ValueError(missing_index_message())
+    result = collection.get(ids=[document_id], include=["documents", "metadatas"])
     if not result["ids"]:
         raise ValueError(f"No indexed document found with ID {document_id!r}")
     return json.dumps(
@@ -61,7 +66,7 @@ def indexed_document(document_id: str) -> str:
 @mcp.tool()
 def list_indexed_documents() -> str:
     """List IDs and metadata for chunks in the local indexed documentation."""
-    return indexed_documents()
+    return _list_json()
 
 
 @mcp.tool()
