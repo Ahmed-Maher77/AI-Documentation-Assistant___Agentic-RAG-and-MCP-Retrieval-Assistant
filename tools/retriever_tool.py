@@ -3,12 +3,18 @@ Local Vector Store Retriever Tool with Context Quality Evaluation (Corrective RA
 Evaluates retrieved context for relevance score, total context length, and query coverage.
 """
 
-import os
 from typing import List, Tuple
 from dotenv import load_dotenv
 from langchain.tools import tool
 from langchain_chroma import Chroma
 from langchain_huggingface import HuggingFaceEmbeddings
+
+from chroma_config import (
+    get_chroma_path,
+    get_collection_name,
+    missing_index_message,
+    open_existing_collection,
+)
 
 load_dotenv()
 
@@ -24,9 +30,9 @@ def get_vector_store() -> Chroma:
             model_name="sentence-transformers/all-MiniLM-L6-v2"
         )
         _vector_store = Chroma(
-            collection_name=os.getenv("PINECONE_INDEX_NAME", "langchain-docs-index"),
+            collection_name=get_collection_name(),
             embedding_function=_embeddings,
-            persist_directory="./chroma_db",
+            persist_directory=get_chroma_path(),
         )
     return _vector_store
 
@@ -96,6 +102,10 @@ def retrieve_relevant_chunks(user_query: str) -> str:
     Retrieve and evaluate relevant chunks from the local indexed LangChain documentation.
     Includes quality evaluation metadata and actionable recommendations if context is insufficient.
     """
+    if open_existing_collection() is None:
+        return f"[EVALUATION: NO_INDEX]
+{missing_index_message()}"
+
     vector_store = get_vector_store()
 
     try:

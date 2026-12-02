@@ -8,6 +8,8 @@ from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_core.documents import Document
 from langchain_chroma import Chroma
 
+from chroma_config import get_chroma_path, get_collection_name
+
 
 load_dotenv()
 
@@ -70,9 +72,9 @@ def store_embeddings_in_vector_db(chunks, embeddings):
     # )
 
     vector_store = Chroma(
-        collection_name=os.getenv("PINECONE_INDEX_NAME"),
+        collection_name=get_collection_name(),
         embedding_function=embeddings,
-        persist_directory="./chroma_db",
+        persist_directory=get_chroma_path(),
     )
 
     return vector_store
