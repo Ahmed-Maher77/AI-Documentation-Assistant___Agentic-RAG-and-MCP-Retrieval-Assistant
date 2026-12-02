@@ -14,7 +14,7 @@
 
 ## ✨ Overview
 
-**AI Documentation Assistant** is a production-ready implementation of an **agentic retrieval-augmented generation (RAG)** workflow and an open **Model Context Protocol (MCP) server**.
+**AI Documentation Assistant** is a working implementation of an **agentic retrieval-augmented generation (RAG)** workflow and an open **Model Context Protocol (MCP) server**.
 
 It features an intelligent **Corrective RAG (CRAG)** pattern:
 - The agent queries local Chroma vector embeddings.
@@ -41,7 +41,7 @@ Ask it anything about LangChain — concepts, LCEL, LangGraph, agents, tools, me
 - 📜 **`llms.txt` Standard Support** — Fetches official LangChain `llms.txt` section indexes (`python`, `langgraph`, `deepagents`, `master`).
 - 🌐 **Raw `.md` Live Doc Resolution** — Automatically resolves and fetches raw `.md` documentation endpoints served by LangChain (zero HTML clutter).
 - 🛠️ **MCP Inspector Debugging** — Interactive visual debugging UI via `npx @modelcontextprotocol/inspector`.
-- 📁 **Modular Tool Architecture** — Cleanly decoupled into a [`tools/`](file:///e:/OneDrive/Courses/AI%20Agentic/Practice/AI-Documentation-Assistant___Agentic-RAG/tools) package.
+- 📁 **Modular Tool Architecture** — Cleanly decoupled into a [`tools/`](tools/) package.
 - 💬 **Streamlit Chat UI** — Chat history management (save/load `chat.json`, clear), spinner states, and MCP debugging drawer.
 - 🦙 **Local-First LLM** — Powered by Ollama (`gpt-oss:120b-cloud` by default, configurable).
 - 🕷️ **Docs Ingestion Pipeline** — Tavily Crawl → chunk → embed → persist to Chroma.
@@ -102,6 +102,7 @@ Ask it anything about LangChain — concepts, LCEL, LangGraph, agents, tools, me
 ├── main.py              # Streamlit chat UI + session state + save/load
 ├── langchain_agent.py   # Ollama setup, agent orchestration & ask_agent()
 ├── mcp_server.py        # FastMCP Server for external clients & MCP Inspector
+├── chroma_config.py     # Shared Chroma path and collection settings
 ├── tools/               # Modular tool definitions package
 │   ├── __init__.py      # Re-exports all agent & MCP tools
 │   ├── retriever_tool.py# Vector retriever + CRAG context quality evaluator
@@ -109,10 +110,13 @@ Ask it anything about LangChain — concepts, LCEL, LangGraph, agents, tools, me
 │   └── llms_txt_tool.py # Official LangChain llms.txt index fetcher
 ├── ingestion.py         # Crawl → split → embed → store pipeline
 ├── get_chroma_docs.py   # Debug helper: inspect Chroma collection contents
+├── tests/               # pytest suite (temporary Chroma DB, no network)
+├── docs/                # Screenshots and evidence map
 ├── chat.json            # Saved chat history (gitignored)
 ├── chroma_db/           # Local persistent vector DB (gitignored)
 ├── pyproject.toml       # Project metadata & dependencies
-├── .env                 # API keys + config (gitignored)
+├── .env.example         # Configuration template (copy to .env)
+├── LICENSE
 └── README.md
 ```
 
@@ -123,6 +127,9 @@ Ask it anything about LangChain — concepts, LCEL, LangGraph, agents, tools, me
 1. **Python 3.12+**
 2. **uv** (recommended) or `pip`:
     ```bash
+    # macOS / Linux
+    curl -LsSf https://astral.sh/uv/install.sh | sh
+    # Windows (PowerShell)
     powershell -c "irm https://astral.sh/uv/install.ps1 | iex"
     ```
 3. **Ollama** installed and running: https://ollama.com/download
@@ -152,11 +159,13 @@ cp .env.example .env
 ### 🔑 Environment Variables (`.env`)
 
 ```env
-# Required for ingestion
+# Required for ingestion and live documentation search
 TAVILY_API_KEY=tvly-...
 
-# Vector DB collection name
+# Chroma collection name and location
+# (the collection variable keeps its historical name, PINECONE_INDEX_NAME; it is used for Chroma)
 PINECONE_INDEX_NAME=langchain-docs-index
+CHROMA_DB_PATH=./chroma_db
 
 # LLM configuration
 OLLAMA_BASE_URL=http://127.0.0.1:11434
