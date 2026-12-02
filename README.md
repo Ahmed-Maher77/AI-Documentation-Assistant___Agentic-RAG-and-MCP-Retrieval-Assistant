@@ -25,6 +25,14 @@ Ask it anything about LangChain — concepts, LCEL, LangGraph, agents, tools, me
 
 ---
 
+## 📸 Screenshots
+
+**Start screen** — Streamlit chat UI with chat history controls and the MCP debugging drawer.
+
+![Start screen](docs/screenshots/chat-start-screen.png)
+
+---
+
 ## 🚀 Key Features
 
 - 🤖 **Agentic Retrieval Flow** — LangChain `create_agent` with multi-tool grounding.
