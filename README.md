@@ -209,10 +209,16 @@ uv run python mcp_server.py
 ```
 
 **Exposed MCP Tools:**
+- `list_indexed_documents()` — Lists IDs and metadata for chunks in the local index.
 - `search_langchain_docs(query)` — Vector search with CRAG evaluation headers.
 - `fetch_langchain_llms_txt_index(section)` — Fetches official `llms.txt` indexes (`python`, `langgraph`, `deepagents`, `master`). Preferred first.
 - `fetch_up_to_date_documentation(query)` — Searches and fetches real-time web documentation via Tavily Search.
 - `ask_documentation_assistant(user_question)` — Full agent response synthesis.
+
+### Indexed document resources
+The server exposes `docs://indexed` as a JSON list of indexed chunk IDs and metadata, and `docs://indexed/{document_id}` as a resource template containing one chunk's text and metadata. The `list_indexed_documents` tool provides the same ID and metadata list. These endpoints read Chroma directly and do not need an Ollama model or embedding download to list documents. Run `uv sync --group dev` followed by `uv run pytest` to exercise tool and resource discovery plus a tool call through an official MCP Python SDK stdio client.
+
+Implementation evidence and verification commands are tracked in [docs/skills-evidence.md](docs/skills-evidence.md).
 
 ### 2. Debugging with MCP Inspector 🛠️
 Visually inspect, test, and debug MCP tools in an interactive web browser:
